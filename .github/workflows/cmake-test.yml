@@ -27,6 +27,22 @@ on:
         description: Run cpp-warning-notifier after the build jobs.
         type: boolean
         default: true
+      gcc:
+        description: Run the GCC jobs.
+        type: boolean
+        default: true
+      clang:
+        description: Run the Clang jobs with libstdc++.
+        type: boolean
+        default: true
+      clang-libcxx:
+        description: Run the Clang jobs with libc++.
+        type: boolean
+        default: true
+      msvc:
+        description: Run the MSVC jobs.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -48,23 +64,28 @@ jobs:
           - id: gcc
             name: GCC
             version: 14
+            input: gcc
           - id: clang
             name: Clang
             version: 21
+            input: clang
           # libc++ and libstdc++ differ in what they accept (e.g. in constant
           # evaluation), so Clang is tested with both
           - id: clang
             name: Clang
             version: 21
             stdlib: libc++
+            input: clang-libcxx
           - id: msvc
             name: MSVC
             version: 2022
             toolset-prefix: "14.44"
+            input: msvc
           - id: msvc
             name: MSVC
             version: 2026
             toolset-prefix: "14.5"
+            input: msvc
         cxx-version: ${{ fromJSON(inputs.cxx-versions) }}
         exclude:
           - os:
@@ -87,6 +108,16 @@ jobs:
           - compiler:
               id: msvc
             cxx-version: 26
+          # input is the flag that enables a compiler's jobs; an empty input
+          # matches no compiler
+          - compiler:
+              input: ${{ !inputs.gcc && 'gcc' || '' }}
+          - compiler:
+              input: ${{ !inputs.clang && 'clang' || '' }}
+          - compiler:
+              input: ${{ !inputs.clang-libcxx && 'clang-libcxx' || '' }}
+          - compiler:
+              input: ${{ !inputs.msvc && 'msvc' || '' }}
     # cpp-warning-notifier parses this name; keep it in sync with JOB_REGEX.
     name: C++${{ matrix.cxx-version }} ${{ matrix.build-type }} (${{ matrix.compiler.name }}${{ matrix.compiler.stdlib && format(' {0}', matrix.compiler.stdlib) || '' }} ${{ matrix.compiler.version }} on ${{ matrix.os.name }})
     runs-on: ${{ matrix.os.name }}-${{ matrix.os.version }}

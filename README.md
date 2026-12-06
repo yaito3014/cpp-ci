@@ -44,6 +44,10 @@ jobs:
 | `cmake-args` | `""` | Extra configure arguments, space-separated and unquoted (passed to both bash and pwsh) |
 | `source-dir` | `.` | Directory containing the top-level `CMakeLists.txt` |
 | `notify` | `true` | Run cpp-warning-notifier |
+| `gcc` | `true` | Run the GCC jobs |
+| `clang` | `true` | Run the Clang jobs with libstdc++ |
+| `clang-libcxx` | `true` | Run the Clang jobs with libc++ |
+| `msvc` | `true` | Run the MSVC jobs |
 
 MSVC is skipped for C++11 (no such mode) and C++26 (CMake has no flag; the
 C++23 jobs use `-std:c++latest`). Tests run with `ctest --test-dir build`.

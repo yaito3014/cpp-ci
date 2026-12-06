@@ -69,3 +69,32 @@ jobs:
       cxx-versions: "[11, 23, 26]"
       source-dir: test/fixture
       notify: false
+
+  cmake-test-subset:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cmake-test.yml
+    with:
+      cxx-versions: "[23]"
+      source-dir: test/fixture
+      notify: false
+      clang-libcxx: false
+      msvc: false
+
+  subset-jobs:
+    needs: cmake-test-subset
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Only the enabled compilers ran
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          names=$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '.jobs[].name')
+          echo "$names"
+          # "cmake-test-subset / C++23 Debug (Clang libc++ 21 on ubuntu)" -> "Clang libc++"
+          compilers=$(echo "$names" | sed -n 's|^cmake-test-subset / .*(\(.*\) [^ ]* on [^ ]*)$|\1|p' | sort -u)
+          echo "compilers: $compilers"
+          test "$compilers" = "$(printf 'Clang\nGCC')"
