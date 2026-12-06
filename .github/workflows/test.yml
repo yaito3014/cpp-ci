@@ -69,3 +69,28 @@ jobs:
       cxx-versions: "[11, 23, 26]"
       source-dir: test/fixture
       notify: false
+
+  cmake-test-no-msvc:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cmake-test.yml
+    with:
+      cxx-versions: "[23]"
+      source-dir: test/fixture
+      notify: false
+      msvc: false
+
+  no-msvc-jobs:
+    needs: cmake-test-no-msvc
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: No MSVC job ran with msvc false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          names=$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '.jobs[].name')
+          echo "$names"
+          if echo "$names" | grep '^cmake-test-no-msvc / .*MSVC'; then exit 1; fi

@@ -27,6 +27,10 @@ on:
         description: Run cpp-warning-notifier after the build jobs.
         type: boolean
         default: true
+      msvc:
+        description: Run the MSVC jobs.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -87,6 +91,9 @@ jobs:
           - compiler:
               id: msvc
             cxx-version: 26
+          # an empty id matches no compiler
+          - compiler:
+              id: ${{ !inputs.msvc && 'msvc' || '' }}
     # cpp-warning-notifier parses this name; keep it in sync with JOB_REGEX.
     name: C++${{ matrix.cxx-version }} ${{ matrix.build-type }} (${{ matrix.compiler.name }}${{ matrix.compiler.stdlib && format(' {0}', matrix.compiler.stdlib) || '' }} ${{ matrix.compiler.version }} on ${{ matrix.os.name }})
     runs-on: ${{ matrix.os.name }}-${{ matrix.os.version }}
