@@ -124,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: setup
-        uses: yaito3014/cpp-ci/setup-cxx@v0.1.0
+        uses: yaito3014/cpp-ci/setup-cxx@v0.2.0
         with:
           compiler: ${{ matrix.compiler.id }}
           version: ${{ matrix.compiler.version }}
