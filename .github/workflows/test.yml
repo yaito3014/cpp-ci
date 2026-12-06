@@ -70,7 +70,7 @@ jobs:
       source-dir: test/fixture
       notify: false
 
-  cmake-test-no-msvc:
+  cmake-test-subset:
     permissions:
       contents: read
       id-token: write
@@ -79,19 +79,22 @@ jobs:
       cxx-versions: "[23]"
       source-dir: test/fixture
       notify: false
+      clang-libcxx: false
       msvc: false
 
-  no-msvc-jobs:
-    needs: cmake-test-no-msvc
+  subset-jobs:
+    needs: cmake-test-subset
     runs-on: ubuntu-latest
     permissions:
       actions: read
     steps:
-      - name: No MSVC job ran with msvc false
+      - name: Only the enabled compilers ran
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           names=$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '.jobs[].name')
           echo "$names"
-          echo "$names" | grep -q '^cmake-test-no-msvc / '
-          if echo "$names" | grep '^cmake-test-no-msvc / .*MSVC'; then exit 1; fi
+          # "cmake-test-subset / C++23 Debug (Clang libc++ 21 on ubuntu)" -> "Clang libc++"
+          compilers=$(echo "$names" | sed -n 's|^cmake-test-subset / .*(\(.*\) [^ ]* on [^ ]*)$|\1|p' | sort -u)
+          echo "compilers: $compilers"
+          test "$compilers" = "$(printf 'Clang\nGCC')"
