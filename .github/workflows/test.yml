@@ -93,4 +93,5 @@ jobs:
         run: |
           names=$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '.jobs[].name')
           echo "$names"
+          echo "$names" | grep -q '^cmake-test-no-msvc / '
           if echo "$names" | grep '^cmake-test-no-msvc / .*MSVC'; then exit 1; fi
