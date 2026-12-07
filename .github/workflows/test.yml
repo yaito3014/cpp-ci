@@ -69,8 +69,14 @@ jobs:
       cxx-versions: "[11, 20, 23, 26]"
       source-dir: test/fixture
       notify: false
-      # The fixture fails to configure if this reaches the C++11 jobs.
-      module-cmake-args: -DCPP_CI_FIXTURE_MODULE=ON
+      # cmake-args and module-cmake-args are folded, so they end in a newline,
+      # as callers may write them.
+      # The fixture fails to configure if the module option reaches the C++11
+      # jobs or misses a C++20 or later one.
+      cmake-args: >
+        -DCPP_CI_FIXTURE_EXPECT_MODULE=ON
+      module-cmake-args: >
+        -DCPP_CI_FIXTURE_MODULE=ON
       module-gen-args: >
         --module cpp_ci.fixture --namespace cpp_ci --include-dir include
         --output modules/cpp_ci.fixture.cppm cpp_ci/fixture.hpp

@@ -28,6 +28,18 @@ endif()
 add_test(NAME cpp_ci_fixture COMMAND cpp_ci_fixture)
 
 option(CPP_CI_FIXTURE_MODULE "build and test the cpp_ci.fixture named module" OFF)
+option(
+    CPP_CI_FIXTURE_EXPECT_MODULE
+    "fail unless CPP_CI_FIXTURE_MODULE is set in the C++20 and later jobs"
+    OFF
+)
+if(
+    CPP_CI_FIXTURE_EXPECT_MODULE
+    AND CMAKE_CXX_STANDARD GREATER_EQUAL 20
+    AND NOT CPP_CI_FIXTURE_MODULE
+)
+    message(FATAL_ERROR "module-cmake-args missed a C++${CMAKE_CXX_STANDARD} job")
+endif()
 if(CPP_CI_FIXTURE_MODULE)
     # cmake-test.yml passes module-cmake-args only to the C++20 and later jobs.
     if(CMAKE_CXX_STANDARD LESS 20)

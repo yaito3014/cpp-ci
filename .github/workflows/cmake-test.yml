@@ -15,15 +15,16 @@ on:
         required: true
       cmake-args:
         description: >
-          Extra configure arguments, space-separated and unquoted (the same
-          text is passed to bash and pwsh), e.g. '-DFOO_CI=ON'.
+          Extra configure arguments, separated by whitespace (newlines
+          included) and passed without quoting or expansion, e.g.
+          '-DFOO_CI=ON'.
         type: string
         default: ""
       module-cmake-args:
         description: >
           Extra configure arguments for the C++20 and later jobs only, e.g.
           '-DFOO_MODULE=ON' to build and test a named module alongside the
-          headers. Space-separated and unquoted, like cmake-args.
+          headers. Split like cmake-args.
         type: string
         default: ""
       module-gen-args:
@@ -158,17 +159,23 @@ jobs:
           key: cpp-ci-${{ matrix.os.name }}-${{ matrix.os.version }}-${{ matrix.compiler.id }}-${{ matrix.compiler.version }}${{ matrix.compiler.stdlib && format('-{0}', matrix.compiler.stdlib) || '' }}${{ steps.setup.outputs.msvc-toolset && format('-{0}', steps.setup.outputs.msvc-toolset) || '' }}-cxx${{ matrix.cxx-version }}-${{ matrix.build-type }}
       # CMAKE_CXX_FLAGS_INIT, not CMAKE_CXX_FLAGS: the platform defaults
       # (MSVC's /EHsc among them) are appended to it rather than replaced
+      # The inputs come through the environment and are split by pwsh on every
+      # OS, so a newline in them (as at the end of a folded value) is only a
+      # separator, and they are split the same way everywhere.
       - name: Configure
         working-directory: ${{ inputs.source-dir }}
-        run: >
-          cmake -G Ninja
-          -DCMAKE_BUILD_TYPE=${{ matrix.build-type }}
-          -DCMAKE_CXX_STANDARD=${{ matrix.cxx-version }}
-          -DCMAKE_CXX_COMPILER=${{ steps.setup.outputs.cxx }}
-          "-DCMAKE_CXX_FLAGS_INIT=${{ matrix.compiler.stdlib && format('-stdlib={0}', matrix.compiler.stdlib) || '' }}"
-          ${{ inputs.cmake-args }}
-          ${{ matrix.cxx-version >= 20 && inputs.module-cmake-args || '' }}
-          -B build .
+        shell: pwsh
+        env:
+          CPP_CI_CMAKE_ARGS: ${{ inputs.cmake-args }}
+          CPP_CI_MODULE_CMAKE_ARGS: ${{ matrix.cxx-version >= 20 && inputs.module-cmake-args || '' }}
+        run: |
+          $extra = @(-split "$env:CPP_CI_CMAKE_ARGS $env:CPP_CI_MODULE_CMAKE_ARGS" | Where-Object { $_ })
+          cmake -G Ninja `
+            "-DCMAKE_BUILD_TYPE=${{ matrix.build-type }}" `
+            "-DCMAKE_CXX_STANDARD=${{ matrix.cxx-version }}" `
+            "-DCMAKE_CXX_COMPILER=${{ steps.setup.outputs.cxx }}" `
+            "-DCMAKE_CXX_FLAGS_INIT=${{ matrix.compiler.stdlib && format('-stdlib={0}', matrix.compiler.stdlib) || '' }}" `
+            @extra -B build .
       - name: Build tests
         working-directory: ${{ inputs.source-dir }}
         run: |
