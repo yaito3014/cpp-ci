@@ -56,4 +56,42 @@ if(CPP_CI_FIXTURE_MODULE)
     set_target_properties(cpp_ci_fixture_import PROPERTIES CXX_SCAN_FOR_MODULES ON)
     target_link_libraries(cpp_ci_fixture_import PRIVATE cpp_ci_fixture_module)
     add_test(NAME cpp_ci_fixture_import COMMAND cpp_ci_fixture_import)
+
+    # A separate module, because GCC 14 cannot import one that exports a name
+    # the headers declare with a namespace-scope using-declaration ("failed to
+    # read compiled module: Bad file data"); GCC 15 can.
+    if(
+        NOT (
+            CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+            AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 15
+        )
+    )
+        add_library(cpp_ci_fixture_using_module STATIC)
+        target_sources(
+            cpp_ci_fixture_using_module
+            PUBLIC
+                FILE_SET CXX_MODULES
+                    BASE_DIRS modules
+                    FILES modules/cpp_ci.fixture_using.cppm
+        )
+        target_link_libraries(
+            cpp_ci_fixture_using_module
+            PUBLIC cpp_ci_fixture_headers
+        )
+        target_compile_features(cpp_ci_fixture_using_module PUBLIC cxx_std_20)
+
+        add_executable(cpp_ci_fixture_import_using import_using_test.cpp)
+        set_target_properties(
+            cpp_ci_fixture_import_using
+            PROPERTIES CXX_SCAN_FOR_MODULES ON
+        )
+        target_link_libraries(
+            cpp_ci_fixture_import_using
+            PRIVATE cpp_ci_fixture_using_module
+        )
+        add_test(
+            NAME cpp_ci_fixture_import_using
+            COMMAND cpp_ci_fixture_import_using
+        )
+    endif()
 endif()

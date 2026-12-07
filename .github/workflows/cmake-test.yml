@@ -26,6 +26,20 @@ on:
           headers. Space-separated and unquoted, like cmake-args.
         type: string
         default: ""
+      module-gen-args:
+        description: >
+          Arguments to tools/gen_module.py, relative to source-dir; when set,
+          one job runs it with --check and fails if the generated module is
+          out of date. Expanded by bash, e.g. '--module foo --namespace foo
+          --include-dir include --output modules/foo.cppm foo.hpp'.
+        type: string
+        default: ""
+      gen-module-ref:
+        description: >
+          cpp-ci ref to take tools/gen_module.py from. The default is the
+          release this workflow belongs to.
+        type: string
+        default: v0.3.0
       source-dir:
         description: Directory containing the top-level CMakeLists.txt.
         type: string
@@ -169,6 +183,30 @@ jobs:
       - name: Run test
         working-directory: ${{ inputs.source-dir }}
         run: ctest --test-dir build -C ${{ matrix.build-type }} --output-on-failure
+
+  # Named unlike the build jobs, so cpp-warning-notifier's JOB_REGEX skips it.
+  module-check:
+    if: inputs.module-gen-args != ''
+    name: Module is up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # gen_module.py loads the libclang installed with this compiler.
+      - id: setup
+        uses: yaito3014/cpp-ci/setup-cxx@v0.2.0
+        with:
+          compiler: clang
+          version: 21
+          ninja: "false"
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Check
+        working-directory: ${{ inputs.source-dir }}
+        env:
+          CLANG: ${{ steps.setup.outputs.cxx }}
+          GEN_MODULE: https://raw.githubusercontent.com/yaito3014/cpp-ci/${{ inputs.gen-module-ref }}/tools/gen_module.py
+        # --check goes first: a folded (>) module-gen-args ends in a newline,
+        # which ends the command.
+        run: uv run --script "$GEN_MODULE" --check ${{ inputs.module-gen-args }}
 
   run-notifier:
     if: inputs.notify

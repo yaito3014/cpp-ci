@@ -71,6 +71,45 @@ jobs:
       notify: false
       # The fixture fails to configure if this reaches the C++11 jobs.
       module-cmake-args: -DCPP_CI_FIXTURE_MODULE=ON
+      module-gen-args: >
+        --module cpp_ci.fixture --namespace cpp_ci --include-dir include
+        --output modules/cpp_ci.fixture.cppm cpp_ci/fixture.hpp
+      gen-module-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # Tests tools/gen_module.py at this commit on what cmake-test's module-check
+  # does not cover: a second wrapper and a stale one.
+  gen-module:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./setup-cxx
+        with:
+          compiler: clang
+          version: 21
+          ninja: "false"
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Check passes on the up-to-date cpp_ci.fixture_using wrapper
+        working-directory: test/fixture
+        env:
+          CLANG: ${{ steps.setup.outputs.cxx }}
+        run: >
+          ../../tools/gen_module.py --module cpp_ci.fixture_using
+          --namespace cpp_ci --include-dir include
+          --output modules/cpp_ci.fixture_using.cppm cpp_ci/fixture_using.hpp
+          --check
+      - name: Check fails on a stale wrapper
+        working-directory: test/fixture
+        env:
+          CLANG: ${{ steps.setup.outputs.cxx }}
+        run: |
+          sed -i '/operator==/d' modules/cpp_ci.fixture.cppm
+          if ../../tools/gen_module.py --module cpp_ci.fixture --namespace cpp_ci \
+            --include-dir include --output modules/cpp_ci.fixture.cppm \
+            cpp_ci/fixture.hpp --check; then
+            echo "::error::--check passed on a stale wrapper"
+            exit 1
+          fi
 
   cmake-test-subset:
     permissions:

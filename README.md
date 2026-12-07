@@ -43,6 +43,8 @@ jobs:
 | `cxx-versions` | (required) | JSON array of C++ versions |
 | `cmake-args` | `""` | Extra configure arguments, space-separated and unquoted (passed to both bash and pwsh) |
 | `module-cmake-args` | `""` | Like `cmake-args`, but only for the C++20 and later jobs |
+| `module-gen-args` | `""` | Arguments to `tools/gen_module.py`; checks that the generated module is up to date |
+| `gen-module-ref` | the release's tag | cpp-ci ref to take `tools/gen_module.py` from |
 | `source-dir` | `.` | Directory containing the top-level `CMakeLists.txt` |
 | `notify` | `true` | Run cpp-warning-notifier |
 | `gcc` | `true` | Run the GCC jobs |
@@ -58,6 +60,26 @@ option that builds it, e.g. `module-cmake-args: -DMY_PROJECT_MODULE=ON`, so the
 module and its tests are built in the same jobs as the header tests. This
 repository's own test workflow builds a named module this way with every
 compiler in the matrix.
+
+`tools/gen_module.py` generates such a module from the headers: it includes
+them in the global module fragment and exports their public names with
+using-declarations. It is a uv script; run it with Clang on `PATH` (or named by
+`--clang` or `CLANG`) from the same cpp-ci release as the workflow:
+
+```sh
+uv run --script https://raw.githubusercontent.com/yaito3014/cpp-ci/v0.3.0/tools/gen_module.py \
+  --module my.project --namespace my::project --include-dir include \
+  --output modules/my.project.cppm my/project.hpp
+```
+
+With the same arguments (relative to `source-dir`) as `module-gen-args`, the
+workflow runs it with `--check` on Ubuntu with Clang 21 and fails if the
+committed module differs from the generated one.
+
+A name that the headers make public with a namespace-scope using-declaration
+(e.g. `using detail::thing;`) is exported too, but GCC 14, which the matrix
+uses, cannot import a module that exports such a name ("failed to read compiled
+module: Bad file data"); GCC 15 can.
 
 `id-token: write` is required even with `notify: false`, because GitHub checks
 the nested job's permissions before evaluating its `if`.
@@ -79,6 +101,7 @@ msvc only).
 
 ## Releasing
 
-`cmake-test.yml` pins `setup-cxx` by tag, so a release bumps that reference to
-the new tag in the same commit that gets tagged. The `setup-cxx` job in this
+`cmake-test.yml` pins `setup-cxx` by tag and defaults `gen-module-ref` to a
+tag, so a release bumps those references, and the ones in this README, to the
+new tag in the same commit that gets tagged. The `setup-cxx` job in this
 repository's own test workflow tests the action at the current commit.
