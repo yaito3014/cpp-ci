@@ -158,7 +158,8 @@ jobs:
           path: ${{ inputs.source-dir }}/build/_deps
           key: cpp-ci-${{ matrix.os.name }}-${{ matrix.os.version }}-${{ matrix.compiler.id }}-${{ matrix.compiler.version }}${{ matrix.compiler.stdlib && format('-{0}', matrix.compiler.stdlib) || '' }}${{ steps.setup.outputs.msvc-toolset && format('-{0}', steps.setup.outputs.msvc-toolset) || '' }}-cxx${{ matrix.cxx-version }}-${{ matrix.build-type }}
       # CMAKE_CXX_FLAGS_INIT, not CMAKE_CXX_FLAGS: the platform defaults
-      # (MSVC's /EHsc among them) are appended to it rather than replaced
+      # (MSVC's /EHsc among them) are appended to it rather than replaced.
+      #
       # The inputs come through the environment and are split by pwsh on every
       # OS, so a newline in them (as at the end of a folded value) is only a
       # separator, and they are split the same way everywhere.
