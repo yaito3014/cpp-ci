@@ -32,7 +32,7 @@ on:
 
 jobs:
   test:
-    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.2.0
+    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.0
     with:
       cxx-versions: "[11, 14, 17, 20, 23, 26]"
       cmake-args: -DMY_PROJECT_CI=ON
@@ -88,7 +88,7 @@ the nested job's permissions before evaluating its `if`.
 
 ```yaml
 - id: setup
-  uses: yaito3014/cpp-ci/setup-cxx@v0.2.0
+  uses: yaito3014/cpp-ci/setup-cxx@v0.3.0
   with:
     compiler: gcc        # gcc | clang | msvc
     version: 14          # gcc/clang major version
