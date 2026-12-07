@@ -76,6 +76,11 @@ With the same arguments (relative to `source-dir`) as `module-gen-args`, the
 workflow runs it with `--check` on Ubuntu with Clang 21 and fails if the
 committed module differs from the generated one.
 
+A name that the headers make public with a namespace-scope using-declaration
+(e.g. `using detail::thing;`) is exported too, but GCC 14, which the matrix
+uses, cannot import a module that exports such a name ("failed to read compiled
+module: Bad file data"); GCC 15 can.
+
 `id-token: write` is required even with `notify: false`, because GitHub checks
 the nested job's permissions before evaluating its `if`.
 
