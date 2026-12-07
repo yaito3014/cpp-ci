@@ -42,6 +42,7 @@ jobs:
 |---|---|---|
 | `cxx-versions` | (required) | JSON array of C++ versions |
 | `cmake-args` | `""` | Extra configure arguments, space-separated and unquoted (passed to both bash and pwsh) |
+| `module-cmake-args` | `""` | Like `cmake-args`, but only for the C++20 and later jobs |
 | `source-dir` | `.` | Directory containing the top-level `CMakeLists.txt` |
 | `notify` | `true` | Run cpp-warning-notifier |
 | `gcc` | `true` | Run the GCC jobs |
@@ -51,6 +52,12 @@ jobs:
 
 MSVC is skipped for C++11 (no such mode) and C++26 (CMake has no flag; the
 C++23 jobs use `-std:c++latest`). Tests run with `ctest --test-dir build`.
+
+A library that offers a C++20 named module next to its headers can pass the
+option that builds it, e.g. `module-cmake-args: -DMY_PROJECT_MODULE=ON`, so the
+module and its tests are built in the same jobs as the header tests. This
+repository's own test workflow builds a named module this way with every
+compiler in the matrix.
 
 `id-token: write` is required even with `notify: false`, because GitHub checks
 the nested job's permissions before evaluating its `if`.

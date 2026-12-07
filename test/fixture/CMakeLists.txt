@@ -26,3 +26,34 @@ if(CMAKE_CXX_FLAGS MATCHES "-stdlib=libc\\+\\+")
 endif()
 
 add_test(NAME cpp_ci_fixture COMMAND cpp_ci_fixture)
+
+option(CPP_CI_FIXTURE_MODULE "build and test the cpp_ci.fixture named module" OFF)
+if(CPP_CI_FIXTURE_MODULE)
+    # cmake-test.yml passes module-cmake-args only to the C++20 and later jobs.
+    if(CMAKE_CXX_STANDARD LESS 20)
+        message(FATAL_ERROR "module-cmake-args reached a C++${CMAKE_CXX_STANDARD} job")
+    endif()
+    if(CMAKE_VERSION VERSION_LESS 3.28)
+        message(FATAL_ERROR "CPP_CI_FIXTURE_MODULE needs CMake 3.28 or newer")
+    endif()
+
+    add_library(cpp_ci_fixture_headers INTERFACE)
+    target_include_directories(cpp_ci_fixture_headers INTERFACE include)
+
+    add_library(cpp_ci_fixture_module STATIC)
+    target_sources(
+        cpp_ci_fixture_module
+        PUBLIC
+            FILE_SET CXX_MODULES
+                BASE_DIRS modules
+                FILES modules/cpp_ci.fixture.cppm
+    )
+    target_link_libraries(cpp_ci_fixture_module PUBLIC cpp_ci_fixture_headers)
+    target_compile_features(cpp_ci_fixture_module PUBLIC cxx_std_20)
+
+    add_executable(cpp_ci_fixture_import import_test.cpp)
+    # Scanning is off by default under the 3.23 policies (CMP0155).
+    set_target_properties(cpp_ci_fixture_import PROPERTIES CXX_SCAN_FOR_MODULES ON)
+    target_link_libraries(cpp_ci_fixture_import PRIVATE cpp_ci_fixture_module)
+    add_test(NAME cpp_ci_fixture_import COMMAND cpp_ci_fixture_import)
+endif()

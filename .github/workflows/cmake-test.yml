@@ -19,6 +19,13 @@ on:
           text is passed to bash and pwsh), e.g. '-DFOO_CI=ON'.
         type: string
         default: ""
+      module-cmake-args:
+        description: >
+          Extra configure arguments for the C++20 and later jobs only, e.g.
+          '-DFOO_MODULE=ON' to build and test a named module alongside the
+          headers. Space-separated and unquoted, like cmake-args.
+        type: string
+        default: ""
       source-dir:
         description: Directory containing the top-level CMakeLists.txt.
         type: string
@@ -146,6 +153,7 @@ jobs:
           -DCMAKE_CXX_COMPILER=${{ steps.setup.outputs.cxx }}
           "-DCMAKE_CXX_FLAGS_INIT=${{ matrix.compiler.stdlib && format('-stdlib={0}', matrix.compiler.stdlib) || '' }}"
           ${{ inputs.cmake-args }}
+          ${{ matrix.cxx-version >= 20 && inputs.module-cmake-args || '' }}
           -B build .
       - name: Build tests
         working-directory: ${{ inputs.source-dir }}
