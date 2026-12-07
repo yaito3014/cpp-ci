@@ -204,7 +204,9 @@ jobs:
         env:
           CLANG: ${{ steps.setup.outputs.cxx }}
           GEN_MODULE: https://raw.githubusercontent.com/yaito3014/cpp-ci/${{ inputs.gen-module-ref }}/tools/gen_module.py
-        run: uv run --script "$GEN_MODULE" ${{ inputs.module-gen-args }} --check
+        # --check goes first: a folded (>) module-gen-args ends in a newline,
+        # which ends the command.
+        run: uv run --script "$GEN_MODULE" --check ${{ inputs.module-gen-args }}
 
   run-notifier:
     if: inputs.notify
