@@ -43,6 +43,8 @@ EXPORTED_KINDS = frozenset(
         ci.CursorKind.CONCEPT_DECL,
         # variable templates
         ci.CursorKind.UNEXPOSED_DECL,
+        # names made public from elsewhere, e.g. `using detail::thing;`
+        ci.CursorKind.USING_DECLARATION,
     }
 )
 
@@ -92,8 +94,8 @@ def is_under(path: Path, directory: Path) -> bool:
 
 def declared_names(
     cursor: ci.Cursor, include_dir: Path
-) -> Iterator[tuple[tuple[str, ...], str]]:
-    """Yields (namespace, name) for each declaration of a namespace member under `cursor` in a header of `include_dir`.
+) -> Iterator[tuple[tuple[str, ...], str, ci.CursorKind]]:
+    """Yields (namespace, name, kind) for each declaration of a namespace member under `cursor` in a header of `include_dir`.
 
     The namespace is the semantic one, so `struct std::tuple_size<...>` declared at global scope yields (("std",), "tuple_size").
     """
@@ -110,7 +112,7 @@ def declared_names(
         ):
             scope = namespace_of(child)
             if scope is not None:
-                yield scope, child.spelling
+                yield scope, child.spelling, child.kind
 
 
 def namespace_of(cursor: ci.Cursor) -> tuple[str, ...] | None:
@@ -154,11 +156,13 @@ def collect_names(
 
     exported: dict[tuple[str, ...], set[str]] = {}
     specialized: set[str] = set()
-    for scope, name in declared_names(tu.cursor, include_dir):
+    for scope, name, kind in declared_names(tu.cursor, include_dir):
         root = next((root for root in roots if scope[: len(root)] == root), None)
         if root is None:
-            # The headers declare new names only in the exported namespaces, so this specializes a template of another library.
-            specialized.add("::".join((*scope, name)))
+            # The headers declare new names only in the exported namespaces, so this specializes a template of another library,
+            # unless it is a using-declaration, which declares no entity for the purview to reach.
+            if kind != ci.CursorKind.USING_DECLARATION:
+                specialized.add("::".join((*scope, name)))
         elif not skipped.intersection(scope[len(root) :]):
             exported.setdefault(scope, set()).add(name)
     return Names(

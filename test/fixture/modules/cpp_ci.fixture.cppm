@@ -9,4 +9,5 @@ export namespace cpp_ci {
 using cpp_ci::answer;
 using cpp_ci::box;
 using cpp_ci::operator==;
+using cpp_ci::widget;
 }  // namespace cpp_ci

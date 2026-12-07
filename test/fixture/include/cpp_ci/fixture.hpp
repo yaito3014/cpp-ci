@@ -18,6 +18,17 @@ template<class T, class U>
   return a.value == b.value;
 }
 
+namespace detail {
+
+struct widget {
+  int value = 7;
+};
+
+}  // namespace detail
+
+// Public only through this using-declaration, since detail is not exported.
+using detail::widget;
+
 }  // namespace cpp_ci
 
 #endif
