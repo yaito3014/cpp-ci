@@ -41,7 +41,7 @@ jobs:
 | Input | Default | |
 |---|---|---|
 | `cxx-versions` | (required) | JSON array of C++ versions |
-| `cmake-args` | `""` | Extra configure arguments, space-separated and unquoted (passed to both bash and pwsh) |
+| `cmake-args` | `""` | Extra configure arguments, separated by whitespace (newlines included) and passed without quoting or expansion |
 | `module-cmake-args` | `""` | Like `cmake-args`, but only for the C++20 and later jobs |
 | `module-gen-args` | `""` | Arguments to `tools/gen_module.py`; checks that the generated module is up to date |
 | `gen-module-ref` | the release's tag | cpp-ci ref to take `tools/gen_module.py` from |
