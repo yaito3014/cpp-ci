@@ -40,7 +40,7 @@ on:
           cpp-ci ref to take tools/gen_module.py from. The default is the
           release this workflow belongs to.
         type: string
-        default: v0.3.0
+        default: v0.3.1
       source-dir:
         description: Directory containing the top-level CMakeLists.txt.
         type: string
@@ -146,7 +146,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: setup
-        uses: yaito3014/cpp-ci/setup-cxx@v0.3.0
+        uses: yaito3014/cpp-ci/setup-cxx@v0.3.1
         with:
           compiler: ${{ matrix.compiler.id }}
           version: ${{ matrix.compiler.version }}
@@ -201,7 +201,7 @@ jobs:
       - uses: actions/checkout@v7
       # gen_module.py loads the libclang installed with this compiler.
       - id: setup
-        uses: yaito3014/cpp-ci/setup-cxx@v0.3.0
+        uses: yaito3014/cpp-ci/setup-cxx@v0.3.1
         with:
           compiler: clang
           version: 21
