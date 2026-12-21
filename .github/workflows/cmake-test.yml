@@ -41,6 +41,29 @@ on:
           release this workflow belongs to.
         type: string
         default: v0.3.1
+      package-test:
+        description: >
+          CMake script, relative to source-dir, that installs the project and
+          builds consumers against it; when set, one job per CMake in
+          package-cmake-versions runs it with -P on Ubuntu with Clang 21,
+          passing an empty scratch directory as CPP_CI_PACKAGE_TEST_DIR and
+          the configure arguments for that compiler as the list
+          CPP_CI_PACKAGE_TEST_CMAKE_ARGS.
+        type: string
+        default: ""
+      package-test-args:
+        description: >
+          Extra arguments to cmake before -P package-test, e.g.
+          '-DFOO_MODULE=ON'. Split like cmake-args.
+        type: string
+        default: ""
+      package-cmake-versions:
+        description: >
+          JSON array of the CMake versions (from PyPI) that run package-test:
+          by default the newest 3.28 (modules, no CPS), the newest 4.3 (the
+          first to read CPS) and the latest.
+        type: string
+        default: '["3.28.4", "4.3.4", "4.5.1"]'
       source-dir:
         description: Directory containing the top-level CMakeLists.txt.
         type: string
@@ -215,6 +238,41 @@ jobs:
         # --check goes first: a folded (>) module-gen-args ends in a newline,
         # which ends the command.
         run: uv run --script "$GEN_MODULE" --check ${{ inputs.module-gen-args }}
+
+  # Named unlike the build jobs, so cpp-warning-notifier's JOB_REGEX skips it.
+  package-test:
+    if: inputs.package-test != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        cmake-version: ${{ fromJSON(inputs.package-cmake-versions) }}
+    name: Package test (CMake ${{ matrix.cmake-version }})
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: yaito3014/cpp-ci/setup-cxx@v0.3.1
+        with:
+          compiler: clang
+          version: 21
+      - uses: astral-sh/setup-uv@v10.4.2
+      # Split by pwsh like cmake-args in the build jobs.
+      - name: Run package-test
+        working-directory: ${{ inputs.source-dir }}
+        shell: pwsh
+        env:
+          CPP_CI_PACKAGE_TEST: ${{ inputs.package-test }}
+          CPP_CI_PACKAGE_TEST_ARGS: ${{ inputs.package-test-args }}
+          CPP_CI_CMAKE_VERSION: ${{ matrix.cmake-version }}
+          CPP_CI_CXX: ${{ steps.setup.outputs.cxx }}
+        run: |
+          $extra = @(-split "$env:CPP_CI_PACKAGE_TEST_ARGS" | Where-Object { $_ })
+          $dir = Join-Path $env:RUNNER_TEMP package-test
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          uvx --from "cmake==$env:CPP_CI_CMAKE_VERSION" cmake `
+            "-DCPP_CI_PACKAGE_TEST_DIR=$dir" `
+            "-DCPP_CI_PACKAGE_TEST_CMAKE_ARGS=-G;Ninja;-DCMAKE_CXX_COMPILER=$env:CPP_CI_CXX" `
+            @extra -P "$env:CPP_CI_PACKAGE_TEST"
 
   run-notifier:
     if: inputs.notify

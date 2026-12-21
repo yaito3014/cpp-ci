@@ -81,6 +81,12 @@ jobs:
         --module cpp_ci.fixture --namespace cpp_ci --include-dir include
         --output modules/cpp_ci.fixture.cppm cpp_ci/fixture.hpp
       gen-module-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # The fixture's script fails unless each job runs it with one of the
+      # default package-cmake-versions, an empty directory and arguments that
+      # build its named module.
+      package-test: package_test.cmake
+      package-test-args: >
+        -DCPP_CI_FIXTURE_CMAKE_VERSIONS=3.28.4;4.3.4;4.5.1
 
   # Tests tools/gen_module.py at this commit on what cmake-test's module-check
   # does not cover: a second wrapper and a stale one.
