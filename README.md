@@ -32,7 +32,7 @@ on:
 
 jobs:
   test:
-    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.1
+    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.4.0
     with:
       cxx-versions: "[11, 14, 17, 20, 23, 26]"
       cmake-args: -DMY_PROJECT_CI=ON
@@ -70,7 +70,7 @@ using-declarations. It is a uv script; run it with Clang on `PATH` (or named by
 `--clang` or `CLANG`) from the same cpp-ci release as the workflow:
 
 ```sh
-uv run --script https://raw.githubusercontent.com/yaito3014/cpp-ci/v0.3.1/tools/gen_module.py \
+uv run --script https://raw.githubusercontent.com/yaito3014/cpp-ci/v0.4.0/tools/gen_module.py \
   --module my.project --namespace my::project --include-dir include \
   --output modules/my.project.cppm my/project.hpp
 ```
@@ -106,7 +106,7 @@ the nested job's permissions before evaluating its `if`.
 
 ```yaml
 - id: setup
-  uses: yaito3014/cpp-ci/setup-cxx@v0.3.1
+  uses: yaito3014/cpp-ci/setup-cxx@v0.4.0
   with:
     compiler: gcc        # gcc | clang | msvc
     version: 14          # gcc/clang major version
