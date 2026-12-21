@@ -45,6 +45,9 @@ jobs:
 | `module-cmake-args` | `""` | Like `cmake-args`, but only for the C++20 and later jobs |
 | `module-gen-args` | `""` | Arguments to `tools/gen_module.py`; checks that the generated module is up to date |
 | `gen-module-ref` | the release's tag | cpp-ci ref to take `tools/gen_module.py` from |
+| `package-test` | `""` | CMake script, relative to `source-dir`, that tests the installed package; see below |
+| `package-test-args` | `""` | Extra arguments to `cmake` before `-P package-test`, split like `cmake-args` |
+| `package-cmake-versions` | `["3.28.4", "4.3.4", "4.5.1"]` | JSON array of the CMake versions (from PyPI) that run `package-test` |
 | `source-dir` | `.` | Directory containing the top-level `CMakeLists.txt` |
 | `notify` | `true` | Run cpp-warning-notifier |
 | `gcc` | `true` | Run the GCC jobs |
@@ -80,6 +83,21 @@ A name that the headers make public with a namespace-scope using-declaration
 (e.g. `using detail::thing;`) is exported too, but GCC 14, which the matrix
 uses, cannot import a module that exports such a name ("failed to read compiled
 module: Bad file data"); GCC 15 can.
+
+`package-test` names a CMake script that installs the project and builds
+consumer projects against it with `find_package`. One job per entry of
+`package-cmake-versions` runs it on Ubuntu with Clang 21 and Ninja:
+
+```sh
+cmake -DCPP_CI_PACKAGE_TEST_DIR=<empty scratch directory> \
+  "-DCPP_CI_PACKAGE_TEST_CMAKE_ARGS=-G;Ninja;-DCMAKE_CXX_COMPILER=<clang++>" \
+  <package-test-args> -P <package-test>
+```
+
+The script passes `CPP_CI_PACKAGE_TEST_CMAKE_ARGS` to every configure step it
+runs. The default versions cover a CMake that reads only config packages
+(3.28, also the first with C++20 modules), the first that reads CPS packages
+(4.3), and the latest.
 
 `id-token: write` is required even with `notify: false`, because GitHub checks
 the nested job's permissions before evaluating its `if`.
