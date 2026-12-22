@@ -174,12 +174,15 @@ jobs:
           compiler: ${{ matrix.compiler.id }}
           version: ${{ matrix.compiler.version }}
           toolset-prefix: ${{ matrix.compiler.toolset-prefix }}
+      # The save step below skips an exact hit, so the key changes with the files
+      # that declare dependencies; restore-keys then finds the previous cache.
       - name: Restore deps from cache
         id: cache-restore
         uses: actions/cache/restore@v6
         with:
           path: ${{ inputs.source-dir }}/build/_deps
-          key: cpp-ci-${{ matrix.os.name }}-${{ matrix.os.version }}-${{ matrix.compiler.id }}-${{ matrix.compiler.version }}${{ matrix.compiler.stdlib && format('-{0}', matrix.compiler.stdlib) || '' }}${{ steps.setup.outputs.msvc-toolset && format('-{0}', steps.setup.outputs.msvc-toolset) || '' }}-cxx${{ matrix.cxx-version }}-${{ matrix.build-type }}
+          key: cpp-ci-${{ matrix.os.name }}-${{ matrix.os.version }}-${{ matrix.compiler.id }}-${{ matrix.compiler.version }}${{ matrix.compiler.stdlib && format('-{0}', matrix.compiler.stdlib) || '' }}${{ steps.setup.outputs.msvc-toolset && format('-{0}', steps.setup.outputs.msvc-toolset) || '' }}-cxx${{ matrix.cxx-version }}-${{ matrix.build-type }}-${{ hashFiles(format('{0}/**/CMakeLists.txt', inputs.source-dir), format('{0}/cmake/**', inputs.source-dir)) }}
+          restore-keys: cpp-ci-${{ matrix.os.name }}-${{ matrix.os.version }}-${{ matrix.compiler.id }}-${{ matrix.compiler.version }}${{ matrix.compiler.stdlib && format('-{0}', matrix.compiler.stdlib) || '' }}${{ steps.setup.outputs.msvc-toolset && format('-{0}', steps.setup.outputs.msvc-toolset) || '' }}-cxx${{ matrix.cxx-version }}-${{ matrix.build-type }}-
       # CMAKE_CXX_FLAGS_INIT, not CMAKE_CXX_FLAGS: the platform defaults
       # (MSVC's /EHsc among them) are appended to it rather than replaced.
       #

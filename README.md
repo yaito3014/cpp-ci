@@ -58,6 +58,11 @@ jobs:
 MSVC is skipped for C++11 (no such mode) and C++26 (CMake has no flag; the
 C++23 jobs use `-std:c++latest`). Tests run with `ctest --test-dir build`.
 
+The `build/_deps` cache is keyed by the job's configuration and a hash of every
+`CMakeLists.txt` and everything in `cmake/` under `source-dir`, so declare
+dependencies there: a change to them saves a new cache, starting from the
+previous one.
+
 A library that offers a C++20 named module next to its headers can pass the
 option that builds it, e.g. `module-cmake-args: -DMY_PROJECT_MODULE=ON`, so the
 module and its tests are built in the same jobs as the header tests. This
