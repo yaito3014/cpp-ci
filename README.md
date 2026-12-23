@@ -55,8 +55,13 @@ jobs:
 | `clang-libcxx` | `true` | Run the Clang jobs with libc++ |
 | `msvc` | `true` | Run the MSVC jobs |
 
-MSVC is skipped for C++11 (no such mode) and C++26 (CMake has no flag; the
-C++23 jobs use `-std:c++latest`). Tests run with `ctest --test-dir build`.
+MSVC jobs start at C++14. On Visual Studio 2022 the C++23 job uses
+`/std:c++latest` and the matrix skips C++26. On Visual Studio 2026 with
+MSVC 19.52.37029 or newer, CMake selects `/std:c++23` for C++23 and
+`/std:c++latest` for C++26. The latter job installs CMake 4.5.2 if the
+runner has an older version and requires the requested language mode.
+
+Tests run with `ctest --test-dir build`.
 
 The `build/_deps` cache is keyed by the job's configuration and a hash of every
 `CMakeLists.txt` and everything in `cmake/` under `source-dir`, so declare
