@@ -135,18 +135,20 @@ jobs:
       clang-libcxx: false
       msvc: false
 
-  subset-jobs:
-    needs: cmake-test-subset
+  matrix-jobs:
+    needs: [cmake-test, cmake-test-subset]
     runs-on: ubuntu-latest
     permissions:
       actions: read
     steps:
-      - name: Only the enabled compilers ran
+      - name: Check the MSVC C++26 jobs and compiler opt-outs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           names=$(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '.jobs[].name')
           echo "$names"
+          msvc26=$(echo "$names" | sed -n 's|^cmake-test / C++26 \([^ ]*\) (MSVC \([^ ]*\) on windows)$|\1 \2|p' | sort)
+          test "$msvc26" = "$(printf 'Debug 2026\nRelease 2026')"
           # "cmake-test-subset / C++23 Debug (Clang libc++ 21 on ubuntu)" -> "Clang libc++"
           compilers=$(echo "$names" | sed -n 's|^cmake-test-subset / .*(\(.*\) [^ ]* on [^ ]*)$|\1|p' | sort -u)
           echo "compilers: $compilers"

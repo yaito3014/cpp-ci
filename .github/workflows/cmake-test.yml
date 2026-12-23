@@ -145,13 +145,13 @@ jobs:
               name: ubuntu
             compiler:
               id: msvc
-          # MSVC has no C++11 mode, and CMake has no C++26 flag for MSVC (the
-          # C++23 jobs already use -std:c++latest).
+          # MSVC starts at C++14. On VS 2022, C++23 already uses /std:c++latest.
           - compiler:
               id: msvc
             cxx-version: 11
           - compiler:
               id: msvc
+              version: 2022
             cxx-version: 26
           # input is the flag that enables a compiler's jobs; an empty input
           # matches no compiler
@@ -174,6 +174,21 @@ jobs:
           compiler: ${{ matrix.compiler.id }}
           version: ${{ matrix.compiler.version }}
           toolset-prefix: ${{ matrix.compiler.toolset-prefix }}
+      # CMake 4.5.2 maps C++26 to /std:c++latest starting with MSVC 19.52.37029.
+      - name: Ensure CMake supports MSVC C++26
+        if: matrix.compiler.id == 'msvc' && matrix.cxx-version >= 26
+        shell: pwsh
+        run: |
+          $installed = (cmake -E capabilities | ConvertFrom-Json).version.string
+          if ([version]$installed -ge [version]'4.5.2') { exit 0 }
+          $name = 'cmake-4.5.2-windows-x86_64'
+          $archive = Join-Path $env:RUNNER_TEMP "$name.zip"
+          Invoke-WebRequest "https://github.com/Kitware/CMake/releases/download/v4.5.2/$name.zip" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d') {
+            throw 'CMake archive checksum mismatch'
+          }
+          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP "$name/bin" >> $env:GITHUB_PATH
       # The save step below skips an exact hit, so the key changes with the files
       # that declare dependencies; restore-keys then finds the previous cache.
       - name: Restore deps from cache
@@ -193,10 +208,11 @@ jobs:
         working-directory: ${{ inputs.source-dir }}
         shell: pwsh
         env:
+          CPP_CI_STANDARD_ARGS: ${{ matrix.compiler.id == 'msvc' && matrix.cxx-version >= 26 && '-DCMAKE_CXX_STANDARD_REQUIRED=ON' || '' }}
           CPP_CI_CMAKE_ARGS: ${{ inputs.cmake-args }}
           CPP_CI_MODULE_CMAKE_ARGS: ${{ matrix.cxx-version >= 20 && inputs.module-cmake-args || '' }}
         run: |
-          $extra = @(-split "$env:CPP_CI_CMAKE_ARGS $env:CPP_CI_MODULE_CMAKE_ARGS" | Where-Object { $_ })
+          $extra = @(-split "$env:CPP_CI_STANDARD_ARGS $env:CPP_CI_CMAKE_ARGS $env:CPP_CI_MODULE_CMAKE_ARGS" | Where-Object { $_ })
           cmake -G Ninja `
             "-DCMAKE_BUILD_TYPE=${{ matrix.build-type }}" `
             "-DCMAKE_CXX_STANDARD=${{ matrix.cxx-version }}" `
