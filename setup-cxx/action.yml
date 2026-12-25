@@ -94,7 +94,7 @@ runs:
     # the newest installed one matching the prefix instead of a fixed version.
     - id: msvc
       if: inputs.compiler == 'msvc'
-      uses: yaito3014/setup-msvc@v0.1.1
+      uses: yaito3014/setup-msvc@v0.2.0
       with:
         toolset-prefix: ${{ inputs.toolset-prefix }}
         arch: ${{ inputs.arch }}
