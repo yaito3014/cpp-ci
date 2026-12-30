@@ -7,7 +7,8 @@ Shared GitHub Actions CI for C++ libraries built with CMake.
   [yaito3014/setup-msvc](https://github.com/yaito3014/setup-msvc)), plus Ninja.
 - `.github/workflows/cmake-test.yml`: reusable workflow that builds and tests a
   CMake project with Ninja over C++ versions x Debug/Release x
-  {GCC 14, Clang 21, Clang 21 + libc++, MSVC 14.44, MSVC 14.5x}, caches
+  {GCC 14, Clang 21, Clang 21 + libc++, MSVC 14.44, MSVC 14.5x} (the GCC and
+  Clang versions are the defaults of inputs), caches
   `build/_deps`, and posts the warning table with
   [cpp-warning-notifier](https://github.com/iris-cpp/cpp-warning-notifier).
 
@@ -54,6 +55,9 @@ jobs:
 | `clang` | `true` | Run the Clang jobs with libstdc++ |
 | `clang-libcxx` | `true` | Run the Clang jobs with libc++ |
 | `msvc` | `true` | Run the MSVC jobs |
+| `gcc-version` | `"14"` | GCC major version of the GCC jobs |
+| `clang-version` | `"21"` | Clang major version of both kinds of Clang jobs |
+| `ubuntu-version` | `"24.04"` | Ubuntu version of the runner of the GCC and Clang jobs; it decides which compiler versions can be installed |
 
 MSVC jobs start at C++14. On Visual Studio 2022 the C++23 job uses
 `/std:c++latest` and the matrix skips C++26. On Visual Studio 2026 with
