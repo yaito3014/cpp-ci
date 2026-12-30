@@ -49,6 +49,7 @@ jobs:
 | `package-test` | `""` | CMake script, relative to `source-dir`, that tests the installed package; see below |
 | `package-test-args` | `""` | Extra arguments to `cmake` before `-P package-test`, split like `cmake-args` |
 | `package-cmake-versions` | `["3.28.4", "4.3.4", "4.5.1"]` | JSON array of the CMake versions (from PyPI) that run `package-test` |
+| `package-compiler` | `clang` | Compiler that runs `package-test`: `gcc` or `clang`, in the version given by `gcc-version` or `clang-version` |
 | `source-dir` | `.` | Directory containing the top-level `CMakeLists.txt` |
 | `notify` | `true` | Run cpp-warning-notifier |
 | `gcc` | `true` | Run the GCC jobs |
@@ -57,7 +58,7 @@ jobs:
 | `msvc` | `true` | Run the MSVC jobs |
 | `gcc-version` | `"14"` | GCC major version of the GCC jobs |
 | `clang-version` | `"21"` | Clang major version of both kinds of Clang jobs |
-| `ubuntu-version` | `"24.04"` | Ubuntu version of the runner of the GCC and Clang jobs; it decides which compiler versions can be installed |
+| `ubuntu-version` | `"24.04"` | Ubuntu version of the runner of the GCC, Clang and package-test jobs; it decides which compiler versions can be installed |
 
 MSVC jobs start at C++14. On Visual Studio 2022 the C++23 job uses
 `/std:c++latest` and the matrix skips C++26. On Visual Studio 2026 with
@@ -100,11 +101,12 @@ module: Bad file data"); GCC 15 can.
 
 `package-test` names a CMake script that installs the project and builds
 consumer projects against it with `find_package`. One job per entry of
-`package-cmake-versions` runs it on Ubuntu with Clang 21 and Ninja:
+`package-cmake-versions` runs it on Ubuntu with `package-compiler` (Clang 21
+by default) and Ninja:
 
 ```sh
 cmake -DCPP_CI_PACKAGE_TEST_DIR=<empty scratch directory> \
-  "-DCPP_CI_PACKAGE_TEST_CMAKE_ARGS=-G;Ninja;-DCMAKE_CXX_COMPILER=<clang++>" \
+  "-DCPP_CI_PACKAGE_TEST_CMAKE_ARGS=-G;Ninja;-DCMAKE_CXX_COMPILER=<compiler>" \
   <package-test-args> -P <package-test>
 ```
 
