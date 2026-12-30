@@ -135,13 +135,27 @@ jobs:
       clang-libcxx: false
       msvc: false
 
+  cmake-test-versions:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cmake-test.yml
+    with:
+      cxx-versions: "[23]"
+      source-dir: test/fixture
+      notify: false
+      msvc: false
+      gcc-version: "16"
+      clang-version: "22"
+      ubuntu-version: "26.04"
+
   matrix-jobs:
-    needs: [cmake-test, cmake-test-subset]
+    needs: [cmake-test, cmake-test-subset, cmake-test-versions]
     runs-on: ubuntu-latest
     permissions:
       actions: read
     steps:
-      - name: Check the MSVC C++26 jobs and compiler opt-outs
+      - name: Check the MSVC C++26 jobs, compiler opt-outs and compiler versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -153,3 +167,7 @@ jobs:
           compilers=$(echo "$names" | sed -n 's|^cmake-test-subset / .*(\(.*\) [^ ]* on [^ ]*)$|\1|p' | sort -u)
           echo "compilers: $compilers"
           test "$compilers" = "$(printf 'Clang\nGCC')"
+          # "cmake-test-versions / C++23 Debug (GCC 16 on ubuntu)" -> "GCC 16"
+          versions=$(echo "$names" | sed -n 's|^cmake-test-versions / .*(\(.*\) on [^ ]*)$|\1|p' | sort -u)
+          echo "versions: $versions"
+          test "$versions" = "$(printf 'Clang 22\nClang libc++ 22\nGCC 16')"
