@@ -8,6 +8,7 @@ foreach(
     CPP_CI_PACKAGE_TEST_DIR
     CPP_CI_PACKAGE_TEST_CMAKE_ARGS
     CPP_CI_FIXTURE_CMAKE_VERSIONS
+    CPP_CI_FIXTURE_CXX
 )
     if(NOT DEFINED ${variable})
         message(FATAL_ERROR "${variable} is not set")
@@ -18,6 +19,16 @@ if(NOT CMAKE_VERSION IN_LIST CPP_CI_FIXTURE_CMAKE_VERSIONS)
     message(
         FATAL_ERROR
         "ran with CMake ${CMAKE_VERSION}, expected one of ${CPP_CI_FIXTURE_CMAKE_VERSIONS}"
+    )
+endif()
+
+if(
+    NOT "-DCMAKE_CXX_COMPILER=${CPP_CI_FIXTURE_CXX}"
+        IN_LIST CPP_CI_PACKAGE_TEST_CMAKE_ARGS
+)
+    message(
+        FATAL_ERROR
+        "got the arguments ${CPP_CI_PACKAGE_TEST_CMAKE_ARGS}, expected the compiler ${CPP_CI_FIXTURE_CXX}"
     )
 endif()
 

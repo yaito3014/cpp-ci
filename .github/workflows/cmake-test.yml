@@ -45,10 +45,10 @@ on:
         description: >
           CMake script, relative to source-dir, that installs the project and
           builds consumers against it; when set, one job per CMake in
-          package-cmake-versions runs it with -P on Ubuntu with Clang 21,
-          passing an empty scratch directory as CPP_CI_PACKAGE_TEST_DIR and
-          the configure arguments for that compiler as the list
-          CPP_CI_PACKAGE_TEST_CMAKE_ARGS.
+          package-cmake-versions runs it with -P on Ubuntu with
+          package-compiler, passing an empty scratch directory as
+          CPP_CI_PACKAGE_TEST_DIR and the configure arguments for that
+          compiler as the list CPP_CI_PACKAGE_TEST_CMAKE_ARGS.
         type: string
         default: ""
       package-test-args:
@@ -64,6 +64,12 @@ on:
           first to read CPS) and the latest.
         type: string
         default: '["3.28.4", "4.3.4", "4.5.1"]'
+      package-compiler:
+        description: >
+          Compiler that runs package-test: 'gcc' or 'clang', in the version
+          given by gcc-version or clang-version, on ubuntu-version.
+        type: string
+        default: clang
       source-dir:
         description: Directory containing the top-level CMakeLists.txt.
         type: string
@@ -98,8 +104,9 @@ on:
         default: "21"
       ubuntu-version:
         description: >
-          Ubuntu version of the runner of the GCC and Clang jobs, e.g.
-          '26.04'. It decides which compiler versions can be installed.
+          Ubuntu version of the runner of the GCC, Clang and package-test
+          jobs, e.g. '26.04'. It decides which compiler versions can be
+          installed.
         type: string
         default: "24.04"
 
@@ -280,14 +287,14 @@ jobs:
       matrix:
         cmake-version: ${{ fromJSON(inputs.package-cmake-versions) }}
     name: Package test (CMake ${{ matrix.cmake-version }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-${{ inputs.ubuntu-version }}
     steps:
       - uses: actions/checkout@v7
       - id: setup
         uses: yaito3014/cpp-ci/setup-cxx@v0.4.3
         with:
-          compiler: clang
-          version: 21
+          compiler: ${{ inputs.package-compiler }}
+          version: ${{ inputs.package-compiler == 'gcc' && inputs.gcc-version || inputs.clang-version }}
       - uses: astral-sh/setup-uv@v10.4.2
       # Split by pwsh like cmake-args in the build jobs.
       - name: Run package-test
